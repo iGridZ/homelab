@@ -18,7 +18,7 @@ Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGu
 - [ ] VLANs: 10 Home (PC, phone) · 20 DMZ (rock) · 30 Storage (NAS) · 40 IoT (thermostat, Govee, E42A, GrowCam) · 50 Guest
 - [ ] Rules: Home → all; DMZ → Storage NFS only; DMZ → GrowCam RTSP only; DMZ/IoT/Guest → Home blocked; internet → DMZ only port forwards
 - [ ] Until fiber: FRITZ!Box (Vodafone DSL) stays modem, M500 as exposed host (no PPPoE passthrough); FRITZ WiFi off once the AP runs
-- [ ] Fiber 2027-02: M500 straight to the ONT, FRITZ!Box out of the chain (ask TKRZ: ONT, access data, VLAN tag)
+- [ ] Fiber 2027-02: TKRZ ships a Genexis FiberTwist (ONT, model unknown) + FRITZ!Box 7590 AX. M500 WAN straight to the FiberTwist; FRITZ!Box only for telephony/DECT if needed (behind the M500). Ask TKRZ: PPPoE or DHCP, access data, VLAN tag; check FiberTwist model = pure ONT/bridge
 - [ ] Update `docs/network.md`, `docs/threat-model.md`, ADR "segmentation with OPNsense + VLANs"
 
 ### Remaining migrations
