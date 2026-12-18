@@ -7,8 +7,8 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 
 ### Next up
 - [ ] Deploy torrent self-healing (port sync + `nc` healthchecks), then test: `docker restart gluetun` → qbittorrent/mousehole/pf-watchdog turn unhealthy and get restarted by autoheal within ~2 min, port synced
-- [ ] `pf-watchdog`: confirm the first real reconnect in `docker logs pf-watchdog` ("reconnecting VPN" → new port in qBittorrent)
-- [ ] Release: `dev` → `main` (PRs #42–#43: Frigate removal, TASK.md)
+- [ ] `pf-watchdog`: confirm a real VPN reconnect works (`PUT /v1/vpn/status`). On 2026-12-18 every request failed, but only because the watchdog was cut off from gluetun; never seen working yet
+- [ ] Release: `dev` → `main` (PRs #42–#51: Frigate removal, watch folder, pf-watchdog, Node 24 actions, LAN peers + revert, network plan, self-healing)
 - [ ] Self-hosted GitHub Actions runner on rock (see Planned)
 
 ### Remaining migrations
