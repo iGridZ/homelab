@@ -6,9 +6,6 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 ## Open
 
 ### Next up
-- [ ] Deploy torrent self-healing (port sync + `nc` healthchecks), then test: `docker restart gluetun` → qbittorrent/mousehole/pf-watchdog turn unhealthy and get restarted by autoheal within ~2 min, port synced
-- [ ] `pf-watchdog`: confirm a real VPN reconnect works (`PUT /v1/vpn/status`). On 2026-12-18 every request failed, but only because the watchdog was cut off from gluetun; never seen working yet
-- [ ] Release: `dev` → `main` (PRs #42–#52: Frigate removal, watch folder, pf-watchdog, Node 24 actions, LAN peers + revert, network plan, self-healing)
 
 ### Network segmentation (firewall)
 Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGuard M500 from work (after supervisor OK), OPNsense, living room. TP-Link Omada for switch + AP. Fiber (TKRZ) comes 2027-02.
@@ -41,6 +38,11 @@ Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGu
 - [ ] Trivy image scan in CI
 
 ## Done
+
+### 2026-12-18 – torrent self-healing verified, release #53
+- [x] Release #53 (`dev` → `main`): PRs #42–#52
+- [x] Self-healing tested: `docker restart gluetun` → autoheal restarted qbittorrent, mousehole, pf-watchdog within ~1.5 min, all healthy
+- [x] pf-watchdog reconnect works: server 205.147.16.131 dropped port forwarding 7× in 1 h (gluetun recovered each within 1 min); 17:21–17:23 3 misses → `reconnecting VPN` (no request error) → new server, port 37561 synced to qBittorrent, interface `tun0`
 
 ### 2026-12-18 – outage analysis
 - [x] 03:34–03:51 DSL line fault (FRITZ!Box: no DSL sync twice, fallback profile); rock itself fine (Beszel no gap)
