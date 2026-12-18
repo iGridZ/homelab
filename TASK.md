@@ -6,25 +6,33 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 ## Open
 
 ### Next up
-- [ ] Release: `dev` → `main` (PRs #36–#40: gitleaks docs, torrent stack + fixes, TASK.md)
-- [ ] Remove Frigate from the camera stack (stopped since 2026-11-17, go2rtc stays as viewer): compose, run.sh, README, network.md; Erik: NPM host + DNS record + Frigate data
-- [ ] `~/.git-credentials`: remove credential helper + file, revoke the token on GitHub
-- [ ] GrowLog repo PR #1 (`CLAUDE.md`: deployment via compose in this repo) waiting for merge
-- [ ] GitHub: *Settings → Emails* → "Keep my email addresses private" + "Block command line pushes that expose my email"; local `git config --global user.email "88323457+iGridZ@users.noreply.github.com"`
+- [ ] Deploy torrent self-healing (port sync + `nc` healthchecks), then test: `docker restart gluetun` → qbittorrent/mousehole/pf-watchdog turn unhealthy and get restarted by autoheal within ~2 min, port synced
+- [ ] `pf-watchdog`: confirm a real VPN reconnect works (`PUT /v1/vpn/status`). On 2026-12-18 every request failed, but only because the watchdog was cut off from gluetun; never seen working yet
+- [ ] Release: `dev` → `main` (PRs #42–#52: Frigate removal, watch folder, pf-watchdog, Node 24 actions, LAN peers + revert, network plan, self-healing)
+
+### Network segmentation (firewall)
+Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGuard M500 from work (after supervisor OK), OPNsense, living room. TP-Link Omada for switch + AP. Fiber (TKRZ) comes 2027-02.
+- [ ] Get M500; buy SATA SSD (120–256 GB) + USB-to-RJ45 console cable
+- [ ] Buy Omada VLAN switch (bedroom, trunk over the one wall cable) + Omada AP with VLAN SSIDs; controller: Docker on rock (rule DMZ → mgmt) or OC200
+- [ ] Runbook: console, BIOS, OPNsense install, VLANs, rules, tests, rollback
+- [ ] VLANs: 10 Home (PC, phone) · 20 DMZ (rock) · 30 Storage (NAS) · 40 IoT (thermostat, Govee, E42A, GrowCam) · 50 Guest
+- [ ] Rules: Home → all; DMZ → Storage NFS only; DMZ → GrowCam RTSP only; DMZ/IoT/Guest → Home blocked; internet → DMZ only port forwards
+- [ ] Until fiber: FRITZ!Box (Vodafone DSL) stays modem, M500 as exposed host (no PPPoE passthrough); FRITZ WiFi off once the AP runs
+- [ ] Fiber 2027-02: TKRZ ships a Genexis FiberTwist (ONT, model unknown) + FRITZ!Box 7590 AX. M500 WAN straight to the FiberTwist; FRITZ!Box only for telephony/DECT if needed (behind the M500). Ask TKRZ: PPPoE or DHCP, access data, VLAN tag; check FiberTwist model = pure ONT/bridge
+- [ ] Update `docs/network.md`, `docs/threat-model.md`, ADR "segmentation with OPNsense + VLANs"
 
 ### Remaining migrations
-- [ ] twitch-old-old (kept): stack with digest-pinned image; `run.py` + `cookies/` stay on the host; port 5000 needed?
+- [ ] twitch-old-old (kept): stack with digest-pinned image; `run.py` + `cookies/` stay on the host; port 5000 stays (only twitch uses it)
 - [ ] alert2 (kept): fork upstream `raftheunis87/tradingview-to-telegram-webhook-bot` → own repo, Node 14 → 22, Telegram token/chat id via `.env`, CI `dev`/`latest` to GHCR, then stack. Webhook not reachable right now (proxy host removed); if public again: NPM access list with TradingView webhook IPs + secret in the alert payload
 - [ ] After backup adapter: Vaultwarden + NPM stacks
 
 ### Planned
-- [ ] Delete `/docker/configs/radarr.bak-6.4.4` after a few days without problems
 - [ ] Backups: dedicated 256 GB SATA SSD via USB → restic, nightly systemd timer, documented restore test. **On hold**: USB-SATA adapters lost; buy one for 2.5" + 3.5" with its own 12 V power supply. Until then: local `cp -a …bak` before every migration
-- [ ] Self-hosted GitHub Actions runner on the host: deploy changed stacks on merge to `main` (push to `main` only, no PR jobs on the runner)
 - [ ] Renovate for image update PRs (replaces watchtower)
-- [ ] Plan Ubuntu 22.04 → 24.04 (standard support ends 2027-04)
+- [ ] Plan Ubuntu 22.04 → 24.04 (standard support ends 2027-04) — **do last**
 
 ### Ideas (not decided)
+- [ ] Self-hosted GitHub Actions runner on rock (CD on merge to `main`) — skipped for now (2026-11-23)
 - [ ] GrowLog CI: also build a `:dev` image (currently only `:latest` from `main`)
 - [ ] Jellyfin VAAPI: video transcoding is disabled per user (clients decode HEVC), only remux/audio transcoding is used; VAAPI would still speed up trickplay/thumbnail extraction
 - [ ] `sudo` with YubiKey touch (pam-u2f)
@@ -33,6 +41,27 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 - [ ] Trivy image scan in CI
 
 ## Done
+
+### 2026-12-18 – outage analysis
+- [x] 03:34–03:51 DSL line fault (FRITZ!Box: no DSL sync twice, fallback profile); rock itself fine (Beszel no gap)
+- [x] autoheal restarted gluetun at 03:39 and 03:42 → qbittorrent, mousehole, pf-watchdog cut off until manual restart ~15:00; port forwarding itself was back at 03:51
+
+### 2026-11-26 – LAN peers tried, reverted (PR #48 → revert)
+- [x] Tried: seed a public torrent from the server to the PC over LAN (`FIREWALL_OUTBOUND_SUBNETS`, qBittorrent on any interface)
+- [x] Network path OK (`nc` from gluetun to PC port open), but qBittorrent never sends a packet to a manually added LAN peer (tcpdump: 0 packets, also bound to eth0). Reverted: qBittorrent back on `tun0`, no LAN exception
+- [x] Instead: copy finished files from the NAS over SMB, add torrent on the PC, *Force recheck*
+
+### 2026-11-24 – torrent pf-watchdog (PR #45)
+- [x] `pf-watchdog` deployed: control API key auth works (no 401 on its checks), port forwarded after recreate
+- [x] Server pool Netherlands, Switzerland, Sweden; gluetun healthcheck 10 s × 18 (autoheal-safe)
+
+### 2026-11-23 – release + cleanup
+- [x] Release #41 (`dev` → `main`): torrent stack
+- [x] GrowLog repo PR #1 merged
+- [x] `/docker/configs/radarr.bak-6.4.4` deleted
+- [x] Frigate removed (PR #42): deployed with `--remove-orphans`, NPM host + DNS record + data deleted; go2rtc stays as viewer
+- [x] `~/.git-credentials` + credential helper removed, token revoked
+- [x] GitHub email private, push protection on, git `user.email` = noreply address
 
 ### 2026-11-23 – torrent stack (PRs #37–#39)
 - [x] `stacks/torrent` deployed from `dev`: gluetun (ProtonVPN WireGuard, NAT-PMP port forward), qBittorrent 5.2.3 libtorrent v1, mousehole; NAS `media/mam` mounted at `/media/share/mam`
