@@ -57,6 +57,16 @@ flowchart LR
   starts the VPN, so gluetun picks a server from the pool again. This happens inside
   gluetun: qBittorrent and mousehole keep running. Restarting the gluetun *container*
   instead would cut them off the network until they are restarted too.
+- **Port sync.** gluetun's up command sends the forwarded port to qBittorrent only
+  once. If qBittorrent is restarting or cut off at that moment, the port is lost.
+  `pf-watchdog` compares both ports every minute and corrects qBittorrent's.
+- **Self-healing after a gluetun restart.** Containers in gluetun's network stay on the
+  *old* network when the gluetun container restarts (e.g. autoheal during an internet
+  outage) and are cut off. qBittorrent, mousehole and pf-watchdog check that gluetun's
+  control server (`127.0.0.1:8000`) is reachable; if not, they turn unhealthy and
+  autoheal restarts them, which attaches them to the current gluetun. Seen on
+  2026-12-18: a 17 min DSL outage made autoheal restart gluetun twice, and all three
+  stayed cut off until they were restarted by hand.
 - **Relaxed gluetun healthcheck.** autoheal watches every container. With the image
   default (unhealthy after one failed check) it would restart gluetun during a short VPN
   reconnect. 10 s × 18 retries = only a 3 min outage counts.

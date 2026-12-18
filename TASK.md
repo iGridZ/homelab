@@ -6,6 +6,7 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 ## Open
 
 ### Next up
+- [ ] Deploy torrent self-healing (port sync + `nc` healthchecks), then test: `docker restart gluetun` → qbittorrent/mousehole/pf-watchdog turn unhealthy and get restarted by autoheal within ~2 min, port synced
 - [ ] `pf-watchdog`: confirm the first real reconnect in `docker logs pf-watchdog` ("reconnecting VPN" → new port in qBittorrent)
 - [ ] Release: `dev` → `main` (PRs #42–#43: Frigate removal, TASK.md)
 
@@ -40,6 +41,10 @@ Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGu
 - [ ] Trivy image scan in CI
 
 ## Done
+
+### 2026-12-18 – outage analysis
+- [x] 03:34–03:51 DSL line fault (FRITZ!Box: no DSL sync twice, fallback profile); rock itself fine (Beszel no gap)
+- [x] autoheal restarted gluetun at 03:39 and 03:42 → qbittorrent, mousehole, pf-watchdog cut off until manual restart ~15:00; port forwarding itself was back at 03:51
 
 ### 2026-11-26 – LAN peers tried, reverted (PR #48 → revert)
 - [x] Tried: seed a public torrent from the server to the PC over LAN (`FIREWALL_OUTBOUND_SUBNETS`, qBittorrent on any interface)

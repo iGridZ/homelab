@@ -1,5 +1,5 @@
 # Torrent stack for MAM: gluetun (ProtonVPN + port forwarding), qBittorrent, mousehole,
-# pf-watchdog (reconnects the VPN when port forwarding is lost)
+# pf-watchdog (keeps qBittorrent's port in sync, reconnects the VPN when port forwarding is lost)
 # qBittorrent and mousehole share gluetun's network, so MAM sees one VPN IP for both.
 # CLI equivalent: run.sh (keep both in sync)
 name: torrent
@@ -9,6 +9,18 @@ x-logging: &logging
   options:
     max-size: "10m"
     max-file: "3"
+
+# Containers in gluetun's network stay attached to the OLD network when the gluetun
+# container restarts (e.g. autoheal during an internet outage) and are cut off.
+# gluetun's control server (127.0.0.1:8000) is only reachable from the current
+# network, so this check fails when cut off; autoheal then restarts the container,
+# which attaches it to the current gluetun.
+x-gluetun-attached: &gluetun-attached
+  test: ["CMD-SHELL", "nc -z -w 3 127.0.0.1 8000"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
 
 services:
   gluetun:
@@ -65,6 +77,7 @@ services:
     volumes:
       - /docker/configs/qbittorrent:/config
       - /media/share/mam:/data/mam
+    healthcheck: *gluetun-attached
     security_opt:
       - no-new-privileges:true
     logging: *logging
@@ -84,6 +97,7 @@ services:
       MOUSEHOLE_ALLOWED_HOSTS: "localhost,127.0.0.1,[::1],192.168.1.245,192.168.1.245:5010"
     volumes:
       - mousehole:/var/lib/mousehole       # MAM cookie survives restarts
+    healthcheck: *gluetun-attached
     security_opt:
       - no-new-privileges:true
     logging: *logging
@@ -102,8 +116,7 @@ services:
       GLUETUN_API_KEY: ${GLUETUN_API_KEY:?set GLUETUN_API_KEY in .env}
     volumes:
       - ./pf-watchdog.sh:/pf-watchdog.sh:ro
-    healthcheck:
-      disable: true                   # gluetun image's healthcheck is for gluetun itself
+    healthcheck: *gluetun-attached
     read_only: true
     cap_drop:
       - ALL
