@@ -8,7 +8,17 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 ### Next up
 - [ ] `pf-watchdog`: confirm the first real reconnect in `docker logs pf-watchdog` ("reconnecting VPN" → new port in qBittorrent)
 - [ ] Release: `dev` → `main` (PRs #42–#43: Frigate removal, TASK.md)
-- [ ] Self-hosted GitHub Actions runner on rock (see Planned)
+
+### Network segmentation (firewall)
+Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGuard M500 from work (after supervisor OK), OPNsense, living room. TP-Link Omada for switch + AP. Fiber (TKRZ) comes 2027-02.
+- [ ] Get M500; buy SATA SSD (120–256 GB) + USB-to-RJ45 console cable
+- [ ] Buy Omada VLAN switch (bedroom, trunk over the one wall cable) + Omada AP with VLAN SSIDs; controller: Docker on rock (rule DMZ → mgmt) or OC200
+- [ ] Runbook: console, BIOS, OPNsense install, VLANs, rules, tests, rollback
+- [ ] VLANs: 10 Home (PC, phone) · 20 DMZ (rock) · 30 Storage (NAS) · 40 IoT (thermostat, Govee, E42A, GrowCam) · 50 Guest
+- [ ] Rules: Home → all; DMZ → Storage NFS only; DMZ → GrowCam RTSP only; DMZ/IoT/Guest → Home blocked; internet → DMZ only port forwards
+- [ ] Until fiber: FRITZ!Box (Vodafone DSL) stays modem, M500 as exposed host (no PPPoE passthrough); FRITZ WiFi off once the AP runs
+- [ ] Fiber 2027-02: TKRZ ships a Genexis FiberTwist (ONT, model unknown) + FRITZ!Box 7590 AX. M500 WAN straight to the FiberTwist; FRITZ!Box only for telephony/DECT if needed (behind the M500). Ask TKRZ: PPPoE or DHCP, access data, VLAN tag; check FiberTwist model = pure ONT/bridge
+- [ ] Update `docs/network.md`, `docs/threat-model.md`, ADR "segmentation with OPNsense + VLANs"
 
 ### Remaining migrations
 - [ ] twitch-old-old (kept): stack with digest-pinned image; `run.py` + `cookies/` stay on the host; port 5000 stays (only twitch uses it)
@@ -17,11 +27,11 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 
 ### Planned
 - [ ] Backups: dedicated 256 GB SATA SSD via USB → restic, nightly systemd timer, documented restore test. **On hold**: USB-SATA adapters lost; buy one for 2.5" + 3.5" with its own 12 V power supply. Until then: local `cp -a …bak` before every migration
-- [ ] Self-hosted GitHub Actions runner on the host: deploy changed stacks on merge to `main` (push to `main` only, no PR jobs on the runner)
 - [ ] Renovate for image update PRs (replaces watchtower)
 - [ ] Plan Ubuntu 22.04 → 24.04 (standard support ends 2027-04) — **do last**
 
 ### Ideas (not decided)
+- [ ] Self-hosted GitHub Actions runner on rock (CD on merge to `main`) — skipped for now (2026-11-23)
 - [ ] GrowLog CI: also build a `:dev` image (currently only `:latest` from `main`)
 - [ ] Jellyfin VAAPI: video transcoding is disabled per user (clients decode HEVC), only remux/audio transcoding is used; VAAPI would still speed up trickplay/thumbnail extraction
 - [ ] `sudo` with YubiKey touch (pam-u2f)
