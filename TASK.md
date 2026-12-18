@@ -7,8 +7,8 @@ Background and reasoning: [docs/decisions/](docs/decisions/), [docs/threat-model
 
 ### Next up
 - [ ] Deploy torrent self-healing (port sync + `nc` healthchecks), then test: `docker restart gluetun` → qbittorrent/mousehole/pf-watchdog turn unhealthy and get restarted by autoheal within ~2 min, port synced
-- [ ] `pf-watchdog`: confirm the first real reconnect in `docker logs pf-watchdog` ("reconnecting VPN" → new port in qBittorrent)
-- [ ] Release: `dev` → `main` (PRs #42–#43: Frigate removal, TASK.md)
+- [ ] `pf-watchdog`: confirm a real VPN reconnect works (`PUT /v1/vpn/status`). On 2026-12-18 every request failed, but only because the watchdog was cut off from gluetun; never seen working yet
+- [ ] Release: `dev` → `main` (PRs #42–#52: Frigate removal, watch folder, pf-watchdog, Node 24 actions, LAN peers + revert, network plan, self-healing)
 
 ### Network segmentation (firewall)
 Decided 2026-12-16: best practice instead of a router cascade. Firewall: WatchGuard M500 from work (after supervisor OK), OPNsense, living room. TP-Link Omada for switch + AP. Fiber (TKRZ) comes 2027-02.
