@@ -50,6 +50,8 @@ docker run -d --name qbittorrent \
   -e TZ=Europe/Berlin -e PUID=1000 -e PGID=1000 -e WEBUI_PORT=8085 \
   -v /docker/configs/qbittorrent:/config \
   -v /media/share/mam:/data/mam \
+  --health-cmd "nc -z -w 3 127.0.0.1 8000" --health-interval 30s --health-timeout 5s \
+  --health-retries 3 --health-start-period 60s \
   --security-opt no-new-privileges:true \
   "${LOG_OPTS[@]}" \
   lscr.io/linuxserver/qbittorrent:5.2.3-libtorrentv1
@@ -61,6 +63,8 @@ docker run -d --name mousehole \
   -e MOUSEHOLE_AUTH_PASSWORD="$MOUSEHOLE_AUTH_PASSWORD" \
   -e MOUSEHOLE_ALLOWED_HOSTS="localhost,127.0.0.1,[::1],192.168.1.245,192.168.1.245:5010" \
   -v mousehole:/var/lib/mousehole \
+  --health-cmd "nc -z -w 3 127.0.0.1 8000" --health-interval 30s --health-timeout 5s \
+  --health-retries 3 --health-start-period 60s \
   --security-opt no-new-privileges:true \
   "${LOG_OPTS[@]}" \
   tmmrtn/mousehole:0.5.0
@@ -72,7 +76,8 @@ docker run -d --name pf-watchdog \
   -e TZ=Europe/Berlin \
   -e GLUETUN_API_KEY="$GLUETUN_API_KEY" \
   -v "$PWD/pf-watchdog.sh":/pf-watchdog.sh:ro \
-  --no-healthcheck \
+  --health-cmd "nc -z -w 3 127.0.0.1 8000" --health-interval 30s --health-timeout 5s \
+  --health-retries 3 --health-start-period 60s \
   --read-only \
   --cap-drop ALL \
   --security-opt no-new-privileges:true \
